@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include "glad/glad.h" //放到GLFW/glfw3.h前面 GLAD的头文件包含了正确的OpenGL头文件(例如GL/gl.h)，所以需要在其他依赖于OpenGL的头文件之前引入GLAD
 #include <GLFW/glfw3.h>
 
@@ -16,19 +17,10 @@
 			make
 			sudo make install
 	GLAD: https://glad.dav1d.de/
-在这个网站上生成合适的库，选择 C/C++ OpenGL Core Version 4.6 然后点击 GENERATE 即可得到压缩包。把压缩包内 include 目录的东西放到本机 include 目录下(/usr/include), 把 src 下的源码拷贝到工程内。
-
+在这个网站上生成合适的库，选择 C/C++ OpenGL Core Version 4.6 然后点击 GENERATE 即可得到压缩包。把压缩包内 include 目录的东西放到本机 include 目录下(/usr/include),
+ 把 src 下的源码拷贝到工程内。
+ *
  * openGL教程:https://learnopengl-cn.github.io/
- * GLAD是继GL3W，GLEW之后，当前最新的用来访问OpenGL规范接口的第三方库。官方网址为 https://glad.dav1d.de/
- * GLAD使用步骤：GLAD可以使OpenGL基础渲染变得十分简单，只需要简单四个步骤就可以完成基础渲染。流程如下：
-    1.初始化GLAD库，加载所有OpenGL函数指针。
-    2.创建着色器并附加到着色器程序。
-    3.构建缓冲对象并附加到顶点属性。
-    4.使用着色器程序，利用渲染接口将缓冲对象按照指定图元类型渲染出来。
-    初始化GLAD库：常用接口如下：
-int gladLoadGLLoader(GLADloadproc load)：任何的OpenGL接口调用都必须在初始化GLAD库后才可以正常访问。如果成功的话，该接口将返回GL_TRUE，否则就会返回GL_FALSE。
-其中GLADloadproc函数声明如下：
-void* (*GLADloadproc)(const char* name)
  */
 
 // settings
@@ -61,39 +53,11 @@ void frame_buffer_size_callback(GLFWwindow* window, int width, int height) {
     glViewport(0, 0, width, height);
 }
 
-void helloOpenGL(){
-    glfwInit(); //初始化GLFW
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    //mac系统
-#ifdef __APPLE__
-    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE); // uncomment this statement to fix compilation on OS X
-#endif
-
-    //创建窗口对象
-    GLFWwindow* window = glfwCreateWindow(800, 600, "LearnOpenGL", NULL, NULL);
-    if (window == NULL)
-    {
-        printf("Failed to create GLFW window");
-        glfwTerminate();
-        return ;
-    }
-    //通知GLFW将窗口的上下文设置为当前线程的主上下文
-    glfwMakeContextCurrent(window);
-    //对窗口注册一个回调函数,每当窗口改变大小，GLFW会调用这个函数并填充相应的参数供你处理
-    glfwSetFramebufferSizeCallback(window, frame_buffer_size_callback);
-
-    //初始化GLAD用来管理OpenGL的函数指针
-    //GLFW给我们的是glfwGetProcAdress，它根据我们编译的系统定义了正确的函数
-    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
-    {
-        printf("Failed to initialize GLAD");
-        return;
-    }
-    //在开始渲染之前必须告诉OpenGL渲染窗口(Viewport)的尺寸大小，这样OpenGL才能知道怎样根据窗口大小显示数据和坐标。
-    glViewport(0, 0, 800, 600);
-
+/**
+ * 创建和链接着色器(顶点着色器,片段着色器)
+ * 返回色器程序对象id
+ */
+int createShader(){
     // build and compile our shader program
     // ------------------------------------
     // vertex shader 创建顶点着色器返回id
@@ -139,29 +103,30 @@ void helloOpenGL(){
     //删除着色器对象,链接完成后就不需要了
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
+    return shaderProgram;
+}
 
-    //顶点----------------------------------------------------------------
+/**
+ * 创建顶点缓冲和索引缓冲对象并绑定数据
+ */
+void createBuffer(){
+    //顶点数据----------------------------------------------------------------
     float vertices[] = {
             0.5f, 0.5f, 0.0f,   // 右上角
             0.5f, -0.5f, 0.0f,  // 右下角
             -0.5f, -0.5f, 0.0f, // 左下角
             -0.5f, 0.5f, 0.0f   // 左上角
     };
-
+    //索引数据
     unsigned int indices[] = { // 注意索引从0开始!
             0, 1, 3, // 第一个三角形
             1, 2, 3  // 第二个三角形
     };
-    unsigned int VBO, VAO, EBO; //定点缓冲对象id,顶点点数组对象id,索引缓冲对象id
-    glGenVertexArrays(1, &VAO); //创建顶点数组对象
-    glGenBuffers(1, &VBO); //创建一个对象,把id设置到VBO中
-    glGenBuffers(1, &EBO);
-    // bind the Vertex Array Object first, then bind and set vertex buffer(s), and then configure vertex attributes(s).
-    //绑定VAO
-    glBindVertexArray(VAO);
+    unsigned int VBO, EBO; //顶点缓冲对象id,索引缓冲对象id
+    glGenBuffers(1, &VBO); //创建一个缓冲对象,把id设置到VBO中
+    glGenBuffers(1, &EBO); //创建一个缓冲对象,把id设置到EBO中
 //顶点缓冲对象的缓冲类型是GL_ARRAY_BUFFER,使用glBindBuffer函数把新创建的缓冲绑定到GL_ARRAY_BUFFER目标上
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-
 //从这一刻起,使用的任何（在GL_ARRAY_BUFFER目标上的）缓冲调用都会用来配置当前绑定的缓冲(VBO)。然后我们可以调用glBufferData函数，它会把之前定义的顶点数据复制到缓冲的内存中
 /**
  * glBufferData是一个专门用来把用户定义的数据复制到当前绑定缓冲的函数。它的第一个参数是目标缓冲的类型：顶点缓冲对象当前绑定到GL_ARRAY_BUFFER目标上。第二个参数指定传输数据的大小(以字节为单位)；用一个简单的sizeof计算出顶点数据大小就行。第三个参数是我们希望发送的实际数据。
@@ -174,34 +139,91 @@ GL_STREAM_DRAW ：数据每次绘制时都会改变。
  */
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
+    ////绑定顶点索引数据到缓冲区对象
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO); //索引缓冲对象
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+}
 
-    //设置顶点属性指针
+/**
+ * 初始化
+ */
+void init(){
+    glfwInit(); //初始化GLFW
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    //mac系统
+#ifdef __APPLE__
+    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE); // uncomment this statement to fix compilation on OS X
+#endif
+}
+/**
+ * hello world示例
+ */
+void helloOpenGL(){
+    //初始化
+    init();
+    //创建窗口对象
+    GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "LearnOpenGL", NULL, NULL);
+    if (window == NULL)
+    {
+        printf("Failed to create GLFW window");
+        glfwTerminate();
+        exit(-1);
+    }
+    //通知GLFW将窗口的上下文设置为当前线程的主上下文
+    glfwMakeContextCurrent(window);
+    //对窗口注册一个回调函数,每当窗口改变大小，GLFW会调用这个函数并填充相应的参数供你处理
+    glfwSetFramebufferSizeCallback(window, frame_buffer_size_callback);
+
+    //初始化GLAD用来管理OpenGL的函数指针
+    //GLFW给我们的是glfwGetProcAdress，它根据我们编译的系统定义了正确的函数
+    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
+    {
+        printf("Failed to initialize GLAD");
+        exit(-1);
+    }
+    //在开始渲染之前必须告诉OpenGL渲染窗口(Viewport)的尺寸大小，这样OpenGL才能知道怎样根据窗口大小显示数据和坐标。
+    glViewport(0, 0, 800, 600);
+
+    //创建着色器程序
+    int shaderProgram = createShader();
+
+    //创建顶点数组对象
+    unsigned int VAO; //顶点属性数组对象id
+    glGenVertexArrays(1, &VAO); //创建顶点数组对象
+    //绑定VAO
+    //顶点数组对象(Vertex Array Object, VAO)可以像顶点缓冲对象那样被绑定，任何随后的顶点属性调用都会储存在这个VAO中
+    glBindVertexArray(VAO);
+
+    //创建缓冲对象
+    createBuffer();
+
     /**
-第一个参数指定我们要配置的顶点属性。还记得我们在顶点着色器中使用layout(location = 0)定义了position顶点属性的位置值(Location)吗？它可以把顶点属性的位置值设置为0。因为我们希望把数据传递到这一个顶点属性中，所以这里我们传入0。
-第二个参数指定顶点属性的大小。顶点属性是一个vec3，它由3个值组成，所以大小是3。
-第三个参数指定数据的类型，这里是GL_FLOAT(GLSL中vec*都是由浮点数值组成的)。
-下个参数定义我们是否希望数据被标准化(Normalize)。如果我们设置为GL_TRUE，所有数据都会被映射到0（对于有符号型signed数据是-1）到1之间。我们把它设置为GL_FALSE。
-第五个参数叫做步长(Stride)，它告诉我们在连续的顶点属性组之间的间隔。由于下个组位置数据在3个float之后，我们把步长设置为3 * sizeof(float)。要注意的是由于我们知道这个数组是紧密排列的（在两个顶点属性之间没有空隙）我们也可以设置为0来让OpenGL决定具体步长是多少（只有当数值是紧密排列时才可用）。一旦我们有更多的顶点属性，我们就必须更小心地定义每个顶点属性之间的间隔，我们在后面会看到更多的例子（译注: 这个参数的意思简单说就是从这个属性第二次出现的地方到整个数组0位置之间有多少字节）。
-最后一个参数的类型是void*，所以需要我们进行这个奇怪的强制类型转换。它表示位置数据在缓冲中起始位置的偏移量(Offset)。由于位置数据在数组的开头，所以这里是0。我们会在后面详细解释这个参数
+     * 设置顶点属性指针:
+        第一个参数指定我们要配置的顶点属性。还记得我们在顶点着色器中使用layout(location = 0)定义了position顶点属性的位置值(Location)吗？它可以把顶点属性的位置值设置为0。因为我们希望把数据传递到这一个顶点属性中，所以这里我们传入0。
+        第二个参数指定顶点属性的大小。顶点属性是一个vec3，它由3个值组成，所以大小是3。
+        第三个参数指定数据的类型，这里是GL_FLOAT(GLSL中vec*都是由浮点数值组成的)。
+        下个参数定义我们是否希望数据被标准化(Normalize)。如果我们设置为GL_TRUE，所有数据都会被映射到0（对于有符号型signed数据是-1）到1之间。我们把它设置为GL_FALSE。
+        第五个参数叫做步长(Stride)，它告诉我们在连续的顶点属性组之间的间隔。由于下个组位置数据在3个float之后，我们把步长设置为3 * sizeof(float)。要注意的是由于我们知道这个数组是紧密排列的（在两个顶点属性之间没有空隙）我们也可以设置为0来让OpenGL决定具体步长是多少（只有当数值是紧密排列时才可用）。一旦我们有更多的顶点属性，我们就必须更小心地定义每个顶点属性之间的间隔，我们在后面会看到更多的例子（译注: 这个参数的意思简单说就是从这个属性第二次出现的地方到整个数组0位置之间有多少字节）。
+        最后一个参数的类型是void*，所以需要我们进行这个奇怪的强制类型转换。它表示位置数据在缓冲中起始位置的偏移量(Offset)。由于位置数据在数组的开头，所以这里是0。我们会在后面详细解释这个参数
      */
-
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
-
-    //以顶点属性位置值作为参数，启用顶点属性
+    ////启用顶点属性
     glEnableVertexAttribArray(0);
+
 
     // note that this is allowed, the call to glVertexAttribPointer registered VBO as the vertex attribute's bound vertex buffer object so afterwards we can safely unbind
     glBindBuffer(GL_ARRAY_BUFFER, 0);
-
     // You can unbind the VAO afterwards so other VAO calls won't accidentally modify this VAO, but this rarely happens. Modifying other
     // VAOs requires a call to glBindVertexArray anyways so we generally don't unbind VAOs (nor VBOs) when it's not directly necessary.
     glBindVertexArray(0);
 
-
-    //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); 线框模式
-    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL); //填充模式
+    /**
+     * 设置图形模式:
+     */
+    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); //线框模式
+    //glPolygonMode(GL_FRONT_AND_BACK, GL_FILL); //填充模式
     //渲染循环 使得GLFW在退出之前一直保持运行
     while(!glfwWindowShouldClose(window))
     {
@@ -226,8 +248,6 @@ GL_STREAM_DRAW ：数据每次绘制时都会改变。
 glDrawElements函数从当前绑定到GL_ELEMENT_ARRAY_BUFFER目标的EBO中获取索引。这意味着我们必须在每次要用索引渲染一个物体时绑定相应的EBO，这还是有点麻烦。不过顶点数组对象同样可以保存索引缓冲对象的绑定状态。VAO绑定时正在绑定的索引缓冲对象会被保存为VAO的元素缓冲对象。绑定VAO的同时也会自动绑定EBO。
          */
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0); //矩形(两个三角形)
-
-        // glBindVertexArray(0); // no need to unbind it every time
 
         // 检查并调用事件，交换缓冲
         glfwSwapBuffers(window); //交换颜色缓冲
