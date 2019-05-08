@@ -9,11 +9,9 @@ in vec2 aTexCoord; //输入纹理坐标
 
 out vec4 vertexColor; // 为片段着色器指定一个颜色输出
 out vec3 myColor;// 向片段着色器输出一个颜色
-out vec2 TexCoord; //向片段着色器输出一个纹理坐标
 void main()
 {
    gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0); //输出vec4类型的向量 把位置数据赋值给预定义的gl_Position变量
    vertexColor = vec4(0.5, 0.0, 0.0, 1.0); // 把输出变量设置为暗红色
    myColor= aColor;//设置为从顶点数据那里得到的输入颜色
-   TexCoord = aTexCoord; //为输入的纹理坐标
 }

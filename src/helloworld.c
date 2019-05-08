@@ -170,7 +170,7 @@ GL_STREAM_DRAW ：数据每次绘制时都会改变。
 /**
  * 初始化
  */
-static  void init(){
+static  void initWin(){
     glfwInit(); //初始化GLFW
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -185,7 +185,7 @@ static  void init(){
  */
 static  void helloOpenGL(){
     //初始化
-    init();
+    initWin();
     //创建窗口对象
     GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "LearnOpenGL", NULL, NULL);
     if (window == NULL)

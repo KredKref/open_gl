@@ -157,7 +157,7 @@ int createShader(ShaderType shaderType, char * shaderSrc){
     if (!success)
     {
         glGetShaderInfoLog(shaderId, 512, NULL, infoLog);
-        printf("ERROR::SHADER::VERTEX::COMPILATION_FAILED:%s\n",infoLog);
+        printf("顶点着色器编译错误:%s\n",infoLog);
         return -1;
     }
     return shaderId;

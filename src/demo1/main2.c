@@ -81,7 +81,7 @@ static void show(){
     glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
 
     //创建着色器程序
-    ShaderProgram shaderProgram = {0, "shader_code/vertex01.vs", "shader_code/fragment01.fs"};
+    ShaderProgram shaderProgram = {0, "shader_code/vertex02.vs", "shader_code/fragment02.fs"};
     createShaderProgram(&shaderProgram);
     //创建顶点数组对象
     unsigned int VAO; //顶点属性数组对象id
@@ -149,10 +149,10 @@ static void show(){
         glClear(GL_COLOR_BUFFER_BIT);
 
         // bind textures on corresponding texture units
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, texture1);
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, texture2);
+//        glActiveTexture(GL_TEXTURE0);
+//        glBindTexture(GL_TEXTURE_2D, texture1);
+//        glActiveTexture(GL_TEXTURE1);
+//        glBindTexture(GL_TEXTURE_2D, texture2);
 
        // glBindTexture(GL_TEXTURE_2D, texture);
         glBindVertexArray(VAO);
@@ -168,8 +168,7 @@ static void show(){
     //释放/删除之前的分配的所有资源
     glfwTerminate();
 }
-
-int main(){
+int main2(){
     show();
     return 0;
 }

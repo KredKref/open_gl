@@ -4,29 +4,33 @@
 
 #ifndef OPENGL_SHADER_H
 #define OPENGL_SHADER_H
+#ifdef  __cplusplus
+extern "C"
+    {
+#endif
 
 #include "glad/glad.h"
 /**
  * 着色器相关函数
  */
 //着色器程序 结构体
-typedef struct shader_program{
-    unsigned  int  id;//着色器程序id
-    GLchar * vertexFilePath; //顶点着色器代码文件路径
-    GLchar * fragmentFilePath; //片段着色器代码文件路径
-}ShaderProgram;
+typedef struct shader_program {
+    unsigned int id;//着色器程序id
+    GLchar *vertexFilePath; //顶点着色器代码文件路径
+    GLchar *fragmentFilePath; //片段着色器代码文件路径
+} ShaderProgram;
 
 //着色器类型
-typedef enum shader_type{
+typedef enum shader_type {
     VERTEX, //顶点着色器
     FRAGMENT //片段着色器
-}ShaderType;
+} ShaderType;
 
 /**
  * 创建着色器程序
  * @param shader
  */
-void createShaderProgram(ShaderProgram * shader);
+void createShaderProgram(ShaderProgram *shader);
 
 /**
  * 设置uniform 变量的值 bool类型
@@ -34,21 +38,23 @@ void createShaderProgram(ShaderProgram * shader);
  * @param name  变量名
  * @param value  值
  */
-void setBool(unsigned  int shaderProgramId, GLchar *name,  GLboolean  value);
+void setBool(unsigned int shaderProgramId, GLchar *name, GLboolean value);
+
 /**
  * 设置uniform 变量的值 int类型
  * @param shaderProgramId  着色器程序id
  * @param name  变量名
  * @param value  值
  */
-void setInt(unsigned  int shaderProgramId, GLchar *name, GLint value);
+void setInt(unsigned int shaderProgramId, GLchar *name, GLint value);
+
 /**
  * 设置uniform 变量的值 float类型
  * @param shaderProgramId  着色器程序id
  * @param name  变量名
  * @param value  值
  */
-void setFloat(unsigned  int shaderProgramId, GLchar *name, GLfloat value);
+void setFloat(unsigned int shaderProgramId, GLchar *name, GLfloat value);
 
 /**
  * 设置uniform 变量的值 4个 float类型
@@ -59,7 +65,8 @@ void setFloat(unsigned  int shaderProgramId, GLchar *name, GLfloat value);
  * @param value3
  * @param value4
  */
-void set4Float(unsigned  int shaderProgramId, GLchar *name,GLfloat value1,GLfloat value2,GLfloat value3,GLfloat value4);
+void
+set4Float(unsigned int shaderProgramId, GLchar *name, GLfloat value1, GLfloat value2, GLfloat value3, GLfloat value4);
 
 /**
  *
@@ -67,7 +74,7 @@ void set4Float(unsigned  int shaderProgramId, GLchar *name,GLfloat value1,GLfloa
  * @param srcFilePath
  * @return 返回缓冲区指针 失败返回NULL
  */
-char * readFile(char * srcFilePath);
+char *readFile(char *srcFilePath);
 
 /**
  * 创建着色器
@@ -75,7 +82,7 @@ char * readFile(char * srcFilePath);
  * @param shaderSrc 着色器代码
  * @return 返回着色器id 失败返回-1
  */
-int createShader(ShaderType shaderType, char * shaderSrc);
+int createShader(ShaderType shaderType, char *shaderSrc);
 
 /**
  * 获取文件大小
@@ -84,4 +91,7 @@ int createShader(ShaderType shaderType, char * shaderSrc);
  */
 int getFileSize(char *filePath);
 
+#ifdef  __cplusplus
+}
+#endif
 #endif //OPENGL_SHADER_H

@@ -4,6 +4,10 @@
 
 #ifndef OPENGL_BUFFER_OBJ_H
 #define OPENGL_BUFFER_OBJ_H
+#ifdef  __cplusplus
+extern "C"
+    {
+#endif
 /**
  * 缓冲对象相关函数
  */
@@ -25,5 +29,7 @@ int createVBO(float vertices[], int size);
  */
 int createEBO(unsigned int indices[], int size);
 
-
+#ifdef  __cplusplus
+}
+#endif
 #endif //OPENGL_BUFFER_OBJ_H

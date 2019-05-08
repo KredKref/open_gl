@@ -4,6 +4,10 @@
 
 #ifndef OPENGL_INIT_H
 #define OPENGL_INIT_H
+    #ifdef  __cplusplus
+    extern "C"
+    {
+    #endif
 /**
  * 初始化函数
  */
@@ -12,4 +16,7 @@
  * 初始化
  */
 void init();
+    #ifdef __cplusplus
+    }
+    #endif
 #endif //OPENGL_INIT_H
