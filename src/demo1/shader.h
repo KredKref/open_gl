@@ -65,8 +65,16 @@ void setFloat(unsigned int shaderProgramId, GLchar *name, GLfloat value);
  * @param value3
  * @param value4
  */
-void
-set4Float(unsigned int shaderProgramId, GLchar *name, GLfloat value1, GLfloat value2, GLfloat value3, GLfloat value4);
+void set4Float(unsigned int shaderProgramId, GLchar *name, GLfloat value1, GLfloat value2, GLfloat value3, GLfloat value4);
+/**
+ *
+ * @param shaderProgramId
+ * @param name
+ * @param value1
+ * @param value2
+ * @param value3
+ */
+void setVec3(unsigned int shaderProgramId, GLchar *name, GLfloat value1, GLfloat value2, GLfloat value3);
 
 /**
  *

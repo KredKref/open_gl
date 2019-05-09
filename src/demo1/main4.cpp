@@ -16,6 +16,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <iostream>
 #include <unistd.h>
+#include "Camera.h"
 //坐标系统,3d
 
 /**
@@ -31,11 +32,13 @@
 屏幕空间(Screen Space)
 
  */
-glm::vec3 cameraPos   = glm::vec3(0.0f, 0.0f,  3.0f); //摄像机位置
-glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f); //目标方向 z = -.01
-glm::vec3 cameraUp    = glm::vec3(0.0f, 1.0f,  0.0f); //y轴
 
-//10个立方体的位移向量(移到不同的位置)
+static Camera camera; //创建摄像机对象
+static float fov = 45.0f;//视野范围 度
+static float deltaTime = 0.0f; // 当前帧与上一帧的时间差
+static float lastFrame = 0.0f; // 上一帧的时间
+
+//10个立方体的位移向量(不同的位置)
 static  glm::vec3 cubePositions[] = {
         glm::vec3( 0.0f,  0.0f,  0.0f),
         glm::vec3( 2.0f,  5.0f, -15.0f),
@@ -49,20 +52,54 @@ static  glm::vec3 cubePositions[] = {
         glm::vec3(-1.3f,  1.0f, -1.5f)
 };
 
-void processInput4(GLFWwindow *window){
+/**
+ * 键盘输入事件
+ * @param window
+ */
+static void processInput4(GLFWwindow *window){
     if(glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) //esc键 关闭窗口
         glfwSetWindowShouldClose(window, GL_TRUE);
-    float cameraSpeed = 0.05f;
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
-        cameraPos += cameraSpeed * cameraFront; //前进
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS){
+        camera.moveFront(deltaTime); //摄像机前进
+    }
     if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
-        cameraPos -= cameraSpeed * cameraFront; //后退
+       camera.moveBack(deltaTime); //摄像机后退
+
     if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS){
-        glm:: vec3 v = glm::cross(cameraFront, cameraUp);
-        cameraPos -= glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed; //左移动
+        camera.moveLeft(deltaTime); //摄像机左移
     }
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
-        cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed; //右移动
+        camera.moveRight(deltaTime); //摄像机右移
+    if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
+        camera.moveUp(deltaTime); //摄像机上移
+    if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
+        camera.moveDown(deltaTime); //摄像机下移
+}
+
+/**
+ * 鼠标输入事件
+ * @param window
+ * @param xpos
+ * @param ypos
+ */
+static void mouse_callback(GLFWwindow* window, double xpos, double ypos){
+    camera.updateFront(xpos, ypos);
+}
+
+/**
+ * 滚轮改变视野大小
+ * @param window
+ * @param xoffset
+ * @param yoffset
+ */
+static void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
+{
+    if(fov >= 1.0f && fov <= 45.0f)
+        fov -= yoffset;
+    if(fov <= 1.0f)
+        fov = 1.0f;
+    if(fov >= 45.0f)
+        fov = 45.0f;
 }
 /**
  * 创建缓冲对象
@@ -92,12 +129,11 @@ static void setUniformValue(int shaderProgramId, int i){
    //移动
     model = glm::translate(model, cubePositions[i]);
     float angle = 10.0f * i + 20 ;
-    //旋转
+    //旋转 radians: 将角度转为弧度
     model = glm::rotate(model, (float)glfwGetTime()* glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
-
   //2.观察矩阵 在场景里面稍微往后移动(向屏幕外面)，以使得物体变成可见的（当在世界空间时，我们位于原点(0,0,0)）
 //    glm::mat4 view = glm::mat4(1.0f);
-//    //将观察矩阵在各个方向上进行位移(改变x,y的大小)，来看看场景是如何改变的。注意把观察矩阵当成摄像机对象。(x增大:场景右移 相当于摄像机左移动 y增大:摄像机下移动)
+//    //将观察矩阵在各个方向上进行位移(改变x,y的大小)   std::cout << pitch<<"," << yaw<<std::endl;，来看看场景是如何改变的。注意把观察矩阵当成摄像机对象。(x增大:场景右移 相当于摄像机左移动 y增大:摄像机下移动)
 //    view = glm::translate(view, glm::vec3(0.0f, 0.0f, -3.0f));//右手坐标系(z轴指向屏幕外面为正向,指向屏幕里面为负方),越往屏幕里面越小
 
 //使用lookAt函数创建观察矩阵
@@ -109,9 +145,8 @@ static void setUniformValue(int shaderProgramId, int i){
     glm::mat4 view =  glm::lookAt(glm::vec3(camX, 0.0, camZ), glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, 1.0, 0.0));
 */
 
-    //2.2 键盘控制摄像机 键盘事件(processInput函数)来改变cameraPos的值
-    glm::mat4 view = glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
-
+    //2.2 通过摄像机来获取观察矩阵
+    glm::mat4 view = camera.getViewMatrix();
 
     //3.透视投影矩阵
     glm::mat4 projection = glm::mat4(1.0f);
@@ -120,7 +155,7 @@ static void setUniformValue(int shaderProgramId, int i){
      * 第二个参数设置了宽高比，由视口的宽除以高所得。
      * 第三和第四个参数设置了平截头体的近和远平面。我们通常设置近距离为0.1f，而远距离设为100.0f
      */
-    projection = glm::perspective(glm::radians(45.0f), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
+    projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
 
     //设置uniform变量的值
     glUniformMatrix4fv(glGetUniformLocation(shaderProgramId, "model"), 1, GL_FALSE, glm::value_ptr(model));
@@ -194,6 +229,11 @@ static void show(){
     glfwMakeContextCurrent(window);
     //对窗口注册一个回调函数,每当窗口改变大小，GLFW会调用这个函数并填充相应的参数供你处理
     glfwSetFramebufferSizeCallback(window, frameSizeChangeCallBack);
+    glfwSetCursorPosCallback(window, mouse_callback); //鼠标捕捉
+    //隐藏光标，并捕捉(Capture)它 在调用这个函数之后，无论我们怎么去移动鼠标，光标都不会显示了，它也不会离开窗口
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
+    glfwSetScrollCallback(window, scroll_callback); //滚轮事件
 
     //初始化GLAD用来管理OpenGL的函数指针
     //GLFW给我们的是glfwGetProcAdress，它根据我们编译的系统定义了正确的函数
@@ -217,7 +257,6 @@ static void show(){
     //创建缓冲顶点缓冲对象
     unsigned  int VBO;
     createBufferObj(&VBO, vertices, sizeof(vertices));
-
     //创建纹理对象
     unsigned  int texture1 = createTextureObj("resources/container.jpg", 0, GL_RGB);
     unsigned  int texture2 = createTextureObj("resources/awesomeface.png", 1, GL_RGBA);
@@ -259,6 +298,9 @@ static void show(){
     //渲染循环 使得GLFW在退出之前一直保持运行
     while(!glfwWindowShouldClose(window))
     {
+        float currentFrame = glfwGetTime();
+        deltaTime = currentFrame - lastFrame;
+        lastFrame = currentFrame;
         // 输入控制
         processInput4(window);
         //渲染指令
@@ -294,8 +336,15 @@ static void show(){
     //释放/删除之前的分配的所有资源
     glfwTerminate();
 }
-int main(){
+
+static  void testNormalize(){
+    glm::vec3 v(0.2,0.1,0.6);
+    v = glm::normalize(v);
+    std::cout << v.x << "," <<v.y<<","<<v.z<<std::endl;
+}
+int main4(){
     //testGlm();
+    //testNormalize();
     show();
     return 0;
 }
