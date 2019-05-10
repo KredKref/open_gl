@@ -118,7 +118,7 @@ char * readFile(char * srcFilePath){
         printf("顶点着色器代码文件打开失败");
         return NULL;
     }
-    int bufferSize = getFileSize(srcFilePath); //缓冲区大小
+    int bufferSize = getFileSize(srcFilePath) + 1; //缓冲区大小
     //printf("缓冲区大小:%d\n",bufferSize);
     char * buf = (char *)calloc(sizeof(char), bufferSize); //分配缓冲区
     if(buf == NULL){
@@ -167,7 +167,8 @@ int createShader(ShaderType shaderType, char * shaderSrc){
     if (!success)
     {
         glGetShaderInfoLog(shaderId, 512, NULL, infoLog);
-        printf("顶点着色器编译错误:%s\n",infoLog);
+        printf("%s着色器编译错误:%s\n",shaderType == VERTEX? "顶点着色器":"片段着色器",infoLog);
+        printf("代码:\n%s", shaderSrc);
         return -1;
     }
     return shaderId;

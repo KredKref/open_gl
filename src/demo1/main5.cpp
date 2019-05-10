@@ -43,7 +43,8 @@ static float fov = 45.0f;//视野范围 度
 static float deltaTime = 0.0f; // 当前帧与上一帧的时间差
 static float lastFrame = 0.0f; // 上一帧的时间
 
-
+static glm::vec3 lightPos = glm::vec3(1.2f, 1.0f, 2.0f); //灯位置
+static  glm::vec3 lightColor; //灯颜色
 
 /**
  * 键盘输入事件
@@ -120,9 +121,35 @@ static void setObjectUniformValue(int shaderProgramId){
     glUniformMatrix4fv(glGetUniformLocation(shaderProgramId, "view"), 1, GL_FALSE, glm::value_ptr(view));
     glUniformMatrix4fv(glGetUniformLocation(shaderProgramId, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
 
-    setVec3(shaderProgramId,"objectColor", 1.0f, 0.5f, 0.31f);
-    setVec3(shaderProgramId,"lightColor",  1.0f, 1.0f, 1.0f);
 
+
+    setVec3(shaderProgramId,"lightColor",  1.0f, 1.0f, 1.0f); //灯颜色
+    setVec3(shaderProgramId,"objectColor", 1.0f, 0.5f, 0.31f); //物体颜色
+    setVec3(shaderProgramId,"lightPos",  lightPos.x,lightPos.y, lightPos.z); //灯的位置
+
+    //观察者(摄像机)位置
+    setVec3(shaderProgramId, "viewPos", camera.cameraPos.x, camera.cameraPos.y, camera.cameraPos.z);
+
+    //材质设置
+    setVec3(shaderProgramId,"material.ambient",  1.0f, 0.5f, 0.31f);
+    setVec3(shaderProgramId,"material.diffuse",  1.0f, 0.5f, 0.31f);
+    setVec3(shaderProgramId,"material.specular", 0.5f, 0.5f, 0.5f);
+    setFloat(shaderProgramId,"material.shininess", 32.0f);
+    //光强度设置
+    setVec3(shaderProgramId,"light.ambient",  0.2f, 0.2f, 0.2f);
+    setVec3(shaderProgramId,"light.diffuse",  0.5f, 0.5f, 0.5f); // 将光照调暗了一些以搭配场景
+    setVec3(shaderProgramId,"light.specular", 1.0f, 1.0f, 1.0f);
+
+
+    //动态改变灯的颜色
+    lightColor.x = sin(glfwGetTime() * 2.0f);
+    lightColor.y = sin(glfwGetTime() * 0.7f);
+    lightColor.z = sin(glfwGetTime() * 1.3f);
+    setVec3(shaderProgramId,"lightColor",  lightColor.x, lightColor.y, lightColor.z); //灯颜色
+    glm::vec3 diffuseColor = lightColor   * glm::vec3(0.5f); // 降低影响
+    glm::vec3 ambientColor = diffuseColor * glm::vec3(0.2f); // 很低的影响
+    setVec3(shaderProgramId,"light.ambient", ambientColor.x, ambientColor.y, ambientColor.z);
+    setVec3(shaderProgramId,"light.diffuse", diffuseColor.x,diffuseColor.y,diffuseColor.z);
 
 }
 
@@ -134,7 +161,7 @@ static void setObjectUniformValue(int shaderProgramId){
 static void setLightUniformValue(int shaderProgramId){
     //1.模型矩阵 应用到所有物体的顶点上，以变换它们到全局的世界空间
     glm::mat4 model = glm::mat4(1.0f); //单位矩阵(变换矩阵)
-    model = glm::translate(model, glm::vec3(1.2f, 1.0f, 2.0f));
+    model = glm::translate(model, lightPos);
     model = glm::scale(model, glm::vec3(0.2f));
     //2 通过摄像机来获取观察矩阵
     glm::mat4 view = camera.getViewMatrix();
@@ -148,9 +175,16 @@ static void setLightUniformValue(int shaderProgramId){
     projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
 
     //设置uniform变量的值
+    //各个变换矩阵
     glUniformMatrix4fv(glGetUniformLocation(shaderProgramId, "model"), 1, GL_FALSE, glm::value_ptr(model));
     glUniformMatrix4fv(glGetUniformLocation(shaderProgramId, "view"), 1, GL_FALSE, glm::value_ptr(view));
     glUniformMatrix4fv(glGetUniformLocation(shaderProgramId, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
+
+    setVec3(shaderProgramId,"lightColor",  lightColor.x, lightColor.y, lightColor.z); //灯颜色
+
+
+
+
 
 }
 
@@ -158,51 +192,48 @@ static void show(){
     //顶点数据
     // 要想渲染一个立方体，我们一共需要36个顶点（6个面 x 每个面有2个三角形组成 x 每个三角形有3个顶点）
     float vertices[] = {
-            //   ---- 位置 ----
-            //第一个面第一个三角形  纹理三角形
-            -0.5f, -0.5f, -0.5f,
-            0.5f, -0.5f, -0.5f,
-            0.5f,  0.5f, -0.5f,
-            //第一个面第二个三角形  纹理三角形
-            0.5f,  0.5f, -0.5f,
-            -0.5f,  0.5f, -0.5f,
-            -0.5f, -0.5f, -0.5f,
+            //   ---- 位置 ----   ----法向量------
+            -0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,
+            0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,
+            0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f,
+            0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f,
+            -0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f,
+            -0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,
 
-            //第二个面
-            -0.5f, -0.5f,  0.5f,
-            0.5f, -0.5f,  0.5f,
-            0.5f,  0.5f,  0.5f,
-            0.5f,  0.5f,  0.5f,
-            -0.5f,  0.5f,  0.5f,
-            -0.5f, -0.5f,  0.5f,
+            -0.5f, -0.5f,  0.5f,  0.0f,  0.0f, 1.0f,
+            0.5f, -0.5f,  0.5f,  0.0f,  0.0f, 1.0f,
+            0.5f,  0.5f,  0.5f,  0.0f,  0.0f, 1.0f,
+            0.5f,  0.5f,  0.5f,  0.0f,  0.0f, 1.0f,
+            -0.5f,  0.5f,  0.5f,  0.0f,  0.0f, 1.0f,
+            -0.5f, -0.5f,  0.5f,  0.0f,  0.0f, 1.0f,
 
-            -0.5f,  0.5f,  0.5f,
-            -0.5f,  0.5f, -0.5f,
-            -0.5f, -0.5f, -0.5f,
-            -0.5f, -0.5f, -0.5f,
-            -0.5f, -0.5f,  0.5f,
-            -0.5f,  0.5f,  0.5f,
+            -0.5f,  0.5f,  0.5f, -1.0f,  0.0f,  0.0f,
+            -0.5f,  0.5f, -0.5f, -1.0f,  0.0f,  0.0f,
+            -0.5f, -0.5f, -0.5f, -1.0f,  0.0f,  0.0f,
+            -0.5f, -0.5f, -0.5f, -1.0f,  0.0f,  0.0f,
+            -0.5f, -0.5f,  0.5f, -1.0f,  0.0f,  0.0f,
+            -0.5f,  0.5f,  0.5f, -1.0f,  0.0f,  0.0f,
 
-            0.5f,  0.5f,  0.5f,
-            0.5f,  0.5f, -0.5f,
-            0.5f, -0.5f, -0.5f,
-            0.5f, -0.5f, -0.5f,
-            0.5f, -0.5f,  0.5f,
-            0.5f,  0.5f,  0.5f,
+            0.5f,  0.5f,  0.5f,  1.0f,  0.0f,  0.0f,
+            0.5f,  0.5f, -0.5f,  1.0f,  0.0f,  0.0f,
+            0.5f, -0.5f, -0.5f,  1.0f,  0.0f,  0.0f,
+            0.5f, -0.5f, -0.5f,  1.0f,  0.0f,  0.0f,
+            0.5f, -0.5f,  0.5f,  1.0f,  0.0f,  0.0f,
+            0.5f,  0.5f,  0.5f,  1.0f,  0.0f,  0.0f,
 
-            -0.5f, -0.5f, -0.5f,
-            0.5f, -0.5f, -0.5f,
-            0.5f, -0.5f,  0.5f,
-            0.5f, -0.5f,  0.5f,
-            -0.5f, -0.5f,  0.5f,
-            -0.5f, -0.5f, -0.5f,
+            -0.5f, -0.5f, -0.5f,  0.0f, -1.0f,  0.0f,
+            0.5f, -0.5f, -0.5f,  0.0f, -1.0f,  0.0f,
+            0.5f, -0.5f,  0.5f,  0.0f, -1.0f,  0.0f,
+            0.5f, -0.5f,  0.5f,  0.0f, -1.0f,  0.0f,
+            -0.5f, -0.5f,  0.5f,  0.0f, -1.0f,  0.0f,
+            -0.5f, -0.5f, -0.5f,  0.0f, -1.0f,  0.0f,
 
-            -0.5f,  0.5f, -0.5f,
-            0.5f,  0.5f, -0.5f,
-            0.5f,  0.5f,  0.5f,
-            0.5f,  0.5f,  0.5f,
-            -0.5f,  0.5f,  0.5f,
-            -0.5f,  0.5f, -0.5f
+            -0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f,
+            0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f,
+            0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,
+            0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,
+            -0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,
+            -0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f
     };
 
     //初始化
@@ -254,8 +285,12 @@ static void show(){
     //绑定VAO
     glBindVertexArray(objectVAO);
     //设置和启用顶点属性指针
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
+    //设置和启用顶点属性指针
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+
 
     //创建灯光顶点数组对象
     unsigned int lightVAO; //灯光
@@ -264,7 +299,7 @@ static void show(){
 // 只需要绑定VBO不用再次设置VBO的数据，因为箱子的VBO数据中已经包含了正确的立方体顶点数据
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
 // 设置灯立方体的顶点属性（对我们的灯来说仅仅只有位置数据）
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
 

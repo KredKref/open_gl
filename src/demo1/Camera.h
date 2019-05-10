@@ -14,7 +14,6 @@
  */
 class Camera {
 private:
-    glm::vec3 cameraPos   = glm::vec3(0.0f, 0.0f,  5.0f); //摄像机位置
     glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f); //目标方向
     glm::vec3 cameraUp    = glm::vec3(0.0f, 1.0f,  0.0f); //上向量
     float speedFactor = 2.5f; //摄像机移动速度因子
@@ -26,6 +25,7 @@ private:
     bool firstMouse = true;
     float sensitivity = 0.05f;//方向旋转灵敏度
 public:
+    glm::vec3 cameraPos   = glm::vec3(0.0f, 0.0f,  5.0f); //摄像机位置
     /**
      * 构造函数
      */
